@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一阶线性非齐次微分方程 · 动态演示</title>
+    <style>
+        :root {
+            --bg: #f8f9fb;
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+            --text-secondary: #5a6c7d;
+            --accent: #3b6df0;
+            --accent-light: #e8edfd;
+            --red: #e74c5e;
+            --red-light: #fde8ec;
+            --orange: #f59e4b;
+            --green: #27ae60;
+            --green-light: #e8f8ef;
+            --purple: #8e44ad;
+            --border: #e2e8f0;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.10);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', 'Monaco', 'Source Code Pro', monospace;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+            background: linear-gradient(160deg, #f0f4f9 0%, #f8f9fb 30%, #eef1f7 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            color: var(--text);
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .container {
+            width: 100%;
+            max-width: 1050px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: var(--shadow-lg);
+            padding: 28px 32px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            border: 1px solid var(--border);
+            transition: all var(--transition);
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .header .title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header .icon-box {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #8e44ad, #a569bd);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 20px;
+            font-weight: 700;
+            flex-shrink: 0;
+            box-shadow: 0 4px 14px rgba(142, 68, 173, 0.3);
+        }
+        .header h1 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #1a2942;
+            line-height: 1.2;
+        }
+        .header .subtitle {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+        .badge-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            padding: 4px 10px;
+            border-radius: 16px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+        }
+        .badge-nh { background: #fde8ec; color: #c0392b; }
+        .badge-dir { background: #e8edfd; color: #3b6df0; }
+        .badge-sol { background: #e8f8ef; color: #27ae60; }
+        .equation-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 14px 20px;
+            background: linear-gradient(135deg, #fafbfd 0%, #f5f7fb 100%);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            font-size: 1rem;
+            letter-spacing: 0.02em;
+        }
+        .equation-bar .eq-main {
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: #1a2942;
+            font-family: var(--font-mono);
+        }
+        .equation-bar .eq-solution {
+            font-weight: 500;
+            color: #8e44ad;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            background: #f5f0fa;
+            padding: 5px 12px;
+            border-radius: 14px;
+            white-space: nowrap;
+        }
+        .equation-bar .eq-arrow {
+            color: #8899aa;
+            font-size: 1.2rem;
+        }
+        .canvas-wrapper {
+            position: relative;
+            background: #fff;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            overflow: hidden;
+            cursor: crosshair;
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.03);
+            touch-action: none;
+        }
+        .canvas-wrapper canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            cursor: crosshair;
+        }
+        .canvas-hint {
+            position: absolute;
+            bottom: 8px;
+            right: 14px;
+            font-size: 0.68rem;
+            color: #aab5c2;
+            pointer-events: none;
+            letter-spacing: 0.03em;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 3px 9px;
+            border-radius: 10px;
+        }
+        .controls-panel {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+        @media (max-width: 1000px) {
+            .controls-panel {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 600px) {
+            .controls-panel {
+                grid-template-columns: 1fr;
+            }
+            .container {
+                padding: 16px 12px 14px;
+                gap: 12px;
+            }
+            .equation-bar {
+                font-size: 0.85rem;
+                padding: 10px 14px;
+                gap: 8px;
+            }
+            .equation-bar .eq-main {
+                font-size: 0.95rem;
+            }
+            .equation-bar .eq-solution {
+                font-size: 0.8rem;
+                padding: 4px 8px;
+            }
+            .header h1 {
+                font-size: 1.1rem;
+            }
+        }
+        .control-card {
+            background: #fafbfd;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px 12px;
+            transition: all var(--transition);
+        }
+        .control-card:hover {
+            box-shadow: var(--shadow);
+            border-color: #cdd5e0;
+        }
+        .control-card.mode-card {
+            border-left: 3px solid var(--purple);
+        }
+        .control-card.param-card {
+            border-left: 3px solid var(--accent);
+        }
+        .control-card.ic-card {
+            border-left: 3px solid var(--red);
+        }
+        .control-card.action-card {
+            border-left: 3px solid var(--green);
+        }
+        .control-card label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 600;
+            font-size: 0.82rem;
+            margin-bottom: 5px;
+        }
+        .control-card label .val {
+            font-family: var(--font-mono);
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--accent);
+            min-width: 42px;
+            text-align: right;
+        }
+        .control-card input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 7px;
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+            margin: 6px 0;
+            background: linear-gradient(90deg, #dce3f5 0%, #3b6df0 100%);
+        }
+        .control-card input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #fff;
+            border: 2.5px solid #3b6df0;
+            cursor: grab;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+        }
+        .control-card select {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1.5px solid var(--border);
+            font-size: 0.82rem;
+            font-family: inherit;
+            background: #fff;
+            cursor: pointer;
+            outline: none;
+            color: var(--text);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%235a6c7d'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            padding-right: 30px;
+            appearance: none;
+        }
+        .control-card select:focus {
+            border-color: #8e44ad;
+            box-shadow: 0 0 0 3px rgba(142, 68, 173, 0.1);
+        }
+        .ic-input-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+        .ic-input-row input[type="number"] {
+            width: 70px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1.5px solid var(--border);
+            font-size: 0.82rem;
+            font-family: var(--font-mono);
+            text-align: center;
+            outline: none;
+            transition: 0.2s;
+        }
+        .ic-input-row input[type="number"]:focus {
+            border-color: #e74c5e;
+            box-shadow: 0 0 0 3px rgba(231, 76, 94, 0.1);
+        }
+        .ic-input-row span {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+        .btn {
+            padding: 8px 14px;
+            border-radius: 20px;
+            border: 1.5px solid var(--border);
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.76rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            transition: all var(--transition);
+            white-space: nowrap;
+            color: var(--text);
+            font-family: inherit;
+            outline: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn:hover {
+            background: #f5f7fa;
+            border-color: #bcc5d2;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+        }
+        .btn:active {
+            transform: scale(0.95);
+            transition: 0.1s;
+        }
+        .btn.btn-accent {
+            background: #8e44ad;
+            color: #fff;
+            border-color: #8e44ad;
+        }
+        .btn.btn-accent:hover {
+            background: #7d3c98;
+        }
+        .btn.btn-outline-accent {
+            border-color: #8e44ad;
+            color: #8e44ad;
+            background: #fff;
+        }
+        .btn.btn-outline-accent:hover {
+            background: #f5f0fa;
+        }
+        .btn.btn-danger {
+            border-color: #e74c5e;
+            color: #e74c5e;
+            background: #fff;
+        }
+        .btn.btn-danger:hover {
+            background: #fde8ec;
+        }
+        .btn.btn-sm {
+            padding: 5px 10px;
+            font-size: 0.7rem;
+            border-radius: 14px;
+        }
+        .button-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .info-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            align-items: center;
+            background: #fafbfd;
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            letter-spacing: 0.01em;
+            line-height: 1.5;
+        }
+        .info-strip .dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 2px;
+            flex-shrink: 0;
+        }
+        .dot-blue {
+            background: #3b6df0;
+        }
+        .dot-green {
+            background: #27ae60;
+        }
+        .dot-orange {
+            background: #f59e4b;
+        }
+        .dot-red {
+            background: #e74c5e;
+        }
+        .dot-purple {
+            background: #8e44ad;
+        }
+        .info-strip span {
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .info-strip .separator {
+            color: #ccd5de;
+            font-weight: 300;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- 头部 -->
+    <div class="header">
+        <div class="title-group">
+            <div class="icon-box">∇</div>
+            <div>
+                <h1>一阶线性非齐次微分方程</h1>
+                <div class="subtitle">方向场 · 参数调节 · 解曲线</div>
+            </div>
+        </div>
+        <div class="badge-row">
+            <span class="badge badge-nh">非齐次项 Q(x)</span>
+            <span class="badge badge-dir">方向场</span>
+            <span class="badge badge-sol">特解曲线</span>
+        </div>
+    </div>
+
+    <!-- 方程显示 -->
+    <div class="equation-bar" id="equation-bar">
+        <span class="eq-main" id="eq-display">dy/dx = 0.50·y + 1.00</span>
+        <span class="eq-arrow">⇒</span>
+        <span class="eq-solution" id="eq-solution-display">通解: y = C·e<sup>0.50x</sup> − 2.00</span>
+    </div>
+
+    <!-- 画布 -->
+    <div class="canvas-wrapper" id="canvas-wrapper">
+        <canvas id="main-canvas"></canvas>
+        <div class="canvas-hint">🖱 点击画布添加解曲线 · 输入初始条件设定单条曲线</div>
+    </div>
+
+    <!-- 控制面板 -->
+    <div class="controls-panel">
+        <!-- 方程类型选择 -->
+        <div class="control-card mode-card">
+            <label for="mode-select">📋 方程类型</label>
+            <select id="mode-select">
+                <option value="const">y' = a·y + b</option>
+                <option value="sine">y' = a·y + sin(x)</option>
+                <option value="exp">y' = a·y + eˣ</option>
+                <option value="linear">y' = −y + x</option>
+                <option value="cosine">y' = a·y + cos(x)</option>
+            </select>
+        </div>
+
+        <!-- 参数 a (P) 滑块 -->
+        <div class="control-card param-card" id="card-a">
+            <label>🎚 参数 a <span class="val" id="a-val">0.50</span></label>
+            <input type="range" id="a-slider" min="-3" max="3" step="0.02" value="0.5">
+        </div>
+
+        <!-- 参数 b (非齐次项强度) 滑块 -->
+        <div class="control-card param-card" id="card-b">
+            <label>🎚 参数 b <span class="val" id="b-val">1.00</span></label>
+            <input type="range" id="b-slider" min="-3" max="3" step="0.02" value="1.0">
+        </div>
+
+        <!-- 初始条件输入 -->
+        <div class="control-card ic-card">
+            <label>📍 初始条件 (x₀, y₀) <span style="font-size:0.7rem; color:#e74c5e;">(点击设定唯一)</span></label>
+            <div class="ic-input-row">
+                <span>x₀ =</span>
+                <input type="number" id="ic-x0" value="0" step="0.1" min="-6" max="6">
+                <span>, y₀ =</span>
+                <input type="number" id="ic-y0" value="1" step="0.1" min="-5" max="5">
+                <button class="btn btn-sm btn-danger" id="btn-add-ic">✓ 设定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 快捷操作与附加选项 -->
+    <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center;">
+        <div class="button-row">
+            <button class="btn btn-sm btn-outline-accent" id="btn-family">📊 显示齐次解族</button>
+            <button class="btn btn-sm btn-danger" id="btn-clear">🗑 清除曲线</button>
+            <button class="btn btn-sm" id="btn-reset">↺ 重置</button>
+        </div>
+        <label style="display: flex; align-items: center; gap: 6px; font-size:0.8rem; cursor: pointer; user-select: none;">
+            <input type="checkbox" id="show-homogeneous-dir" style="cursor: pointer;">
+            <span style="color: #3b6df0;">显示齐次方向场 (对比)</span>
+        </label>
+    </div>
+
+    <!-- 信息栏 -->
+    <div class="info-strip">
+        <span><span class="dot dot-blue"></span> 非齐次方向场</span>
+        <span class="separator">|</span>
+        <span><span class="dot dot-green"></span> 解曲线 (点击添加)</span>
+        <span class="separator">|</span>
+        <span><span class="dot dot-purple"></span> 通解 = 齐次通解 + 特解</span>
+        <span class="separator">|</span>
+        <span>齐次方向场可对比显示</span>
+    </div>
+</div>
+
+<script>
+(function() {
+    // ──────────────── DOM 元素 ────────────────
+    const canvas = document.getElementById('main-canvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvas-wrapper');
+    const modeSelect = document.getElementById('mode-select');
+    const aSlider = document.getElementById('a-slider');
+    const bSlider = document.getElementById('b-slider');
+    const aValDisplay = document.getElementById('a-val');
+    const bValDisplay = document.getElementById('b-val');
+    const cardA = document.getElementById('card-a');
+    const cardB = document.getElementById('card-b');
+    const eqDisplay = document.getElementById('eq-display');
+    const eqSolutionDisplay = document.getElementById('eq-solution-display');
+    const icX0Input = document.getElementById('ic-x0');
+    const icY0Input = document.getElementById('ic-y0');
+    const btnAddIc = document.getElementById('btn-add-ic');
+    const btnFamily = document.getElementById('btn-family');
+    const btnClear = document.getElementById('btn-clear');
+    const btnReset = document.getElementById('btn-reset');
+    const showHomogeneousDirCheckbox = document.getElementById('show-homogeneous-dir');
+
+    // ──────────────── 状态 ────────────────
+    let currentMode = 'const';
+    let paramA = parseFloat(aSlider.value);  // a
+    let paramB = parseFloat(bSlider.value);  // b
+    let initialConditions = [];
+    const MAX_CURVES = 25;
+
+    const curveColors = [
+        '#e74c3c', '#2980b9', '#27ae60', '#8e44ad', '#f39c12',
+        '#1abc9c', '#e67e22', '#2c3e50', '#c0392b', '#16a085',
+        '#d35400', '#7f8c8d', '#9b59b6', '#2ecc71', '#e91e63',
+        '#00bcd4', '#ff5722', '#3f51b5', '#4caf50', '#ff9800',
+        '#009688', '#795548', '#607d8b', '#cddc39', '#ff6f00'
+    ];
+
+    // ──────────────── 斜率函数 ────────────────
+    function getSlope(x, y) {
+        switch (currentMode) {
+            case 'const': return paramA * y + paramB;
+            case 'sine': return paramA * y + Math.sin(x);
+            case 'exp': return paramA * y + Math.exp(x);
+            case 'linear': return -y + x;
+            case 'cosine': return paramA * y + Math.cos(x);
+            default: return paramA * y + paramB;
+        }
+    }
+
+    // 齐次方程的斜率 (Q=0)
+    function getHomogeneousSlope(x, y) {
+        switch (currentMode) {
+            case 'const': return paramA * y;
+            case 'sine': return paramA * y;
+            case 'exp': return paramA * y;
+            case 'linear': return -y;
+            case 'cosine': return paramA * y;
+            default: return paramA * y;
+        }
+    }
+
+    // 获取方程显示和通解显示
+    function getEquationDisplay() {
+        switch (currentMode) {
+            case 'const': return `dy/dx = ${paramA.toFixed(2)}·y + ${paramB.toFixed(2)}`;
+            case 'sine': return `dy/dx = ${paramA.toFixed(2)}·y + sin(x)`;
+            case 'exp': return `dy/dx = ${paramA.toFixed(2)}·y + e<sup>x</sup>`;
+            case 'linear': return `dy/dx = −y + x`;
+            case 'cosine': return `dy/dx = ${paramA.toFixed(2)}·y + cos(x)`;
+            default: return '';
+        }
+    }
+
+    function getGeneralSolution() {
+        const a = paramA, b = paramB;
+        switch (currentMode) {
+            case 'const':
+                if (Math.abs(a) < 0.005) return `y = ${b.toFixed(2)}·x + C`;
+                const yp = -b / a;
+                return `y = C·e<sup>${a.toFixed(2)}x</sup> ${yp >= 0 ? '+' : ''} ${yp.toFixed(2)}`;
+            case 'sine':
+                const denom1 = a * a + 1;
+                const ypSin = `(${a.toFixed(2)}·sin(x) − cos(x)) / ${denom1.toFixed(2)}`;
+                return `y = C·e<sup>${a.toFixed(2)}x</sup> + ${ypSin}`;
+            case 'exp':
+                if (Math.abs(a - 1) < 0.01) return `y = C·e<sup>x</sup> + x·e<sup>x</sup>`;
+                if (Math.abs(a) < 0.005) return `y = e<sup>x</sup> + C`;
+                return `y = C·e<sup>${a.toFixed(2)}x</sup> + e<sup>x</sup> / (${a.toFixed(2)}−1)`;
+            case 'linear':
+                return `y = C·e<sup>−x</sup> + x − 1`;
+            case 'cosine':
+                const denom2 = a * a + 1;
+                const ypCos = `(${a.toFixed(2)}·cos(x) + sin(x)) / ${denom2.toFixed(2)}`;
+                return `y = C·e<sup>${a.toFixed(2)}x</sup> + ${ypCos}`;
+            default: return '';
+        }
+    }
+
+    // ──────────────── Canvas 坐标 ────────────────
+    const MATH_X_MIN = -6, MATH_X_MAX = 6;
+    const MATH_Y_MIN = -5, MATH_Y_MAX = 5;
+    let canvasDisplayWidth = 800, canvasDisplayHeight = 500;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+        const w = canvasWrapper.clientWidth;
+        canvasDisplayWidth = w;
+        canvasDisplayHeight = Math.round(w * 0.6);
+        if (canvasDisplayHeight < 300) canvasDisplayHeight = 300;
+        if (canvasDisplayHeight > 600) canvasDisplayHeight = 600;
+        canvas.style.width = canvasDisplayWidth + 'px';
+        canvas.style.height = canvasDisplayHeight + 'px';
+        canvas.width = Math.round(canvasDisplayWidth * dpr);
+        canvas.height = Math.round(canvasDisplayHeight * dpr);
+        ctx.setTransform(1,0,0,1,0,0);
+        ctx.scale(dpr, dpr);
+    }
+
+    function toCanvasX(mx) { return (mx - MATH_X_MIN) / (MATH_X_MAX - MATH_X_MIN) * canvasDisplayWidth; }
+    function toCanvasY(my) { return (MATH_Y_MAX - my) / (MATH_Y_MAX - MATH_Y_MIN) * canvasDisplayHeight; }
+    function toMathX(cx) { return MATH_X_MIN + (cx / canvasDisplayWidth) * (MATH_X_MAX - MATH_X_MIN); }
+    function toMathY(cy) { return MATH_Y_MAX - (cy / canvasDisplayHeight) * (MATH_Y_MAX - MATH_Y_MIN); }
+
+    // ──────────────── 绘制函数 ────────────────
+    function drawGrid() {
+        ctx.strokeStyle = '#e8ecf2'; ctx.lineWidth = 0.6;
+        for (let x = Math.ceil(MATH_X_MIN); x <= Math.floor(MATH_X_MAX); x++) {
+            if (x === 0) continue;
+            ctx.beginPath(); ctx.moveTo(toCanvasX(x), 0); ctx.lineTo(toCanvasX(x), canvasDisplayHeight); ctx.stroke();
+        }
+        for (let y = Math.ceil(MATH_Y_MIN); y <= Math.floor(MATH_Y_MAX); y++) {
+            if (y === 0) continue;
+            ctx.beginPath(); ctx.moveTo(0, toCanvasY(y)); ctx.lineTo(canvasDisplayWidth, toCanvasY(y)); ctx.stroke();
+        }
+    }
+
+    function drawAxes() {
+        const ox = toCanvasX(0), oy = toCanvasY(0);
+        ctx.strokeStyle = '#555'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(canvasDisplayWidth, oy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, canvasDisplayHeight); ctx.stroke();
+        const as = 8;
+        ctx.fillStyle = '#555';
+        ctx.beginPath(); ctx.moveTo(canvasDisplayWidth-2, oy); ctx.lineTo(canvasDisplayWidth-as-2, oy-as/2); ctx.lineTo(canvasDisplayWidth-as-2, oy+as/2); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(ox, 2); ctx.lineTo(ox-as/2, as+2); ctx.lineTo(ox+as/2, as+2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#333'; ctx.font = '600 13px "PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('x', canvasDisplayWidth-14, oy-10);
+        ctx.fillText('y', ox+14, 16);
+        ctx.font = '10px "SF Mono","Cascadia Code","Consolas",monospace';
+        for (let x = Math.ceil(MATH_X_MIN); x <= Math.floor(MATH_X_MAX); x++) {
+            if (x === 0) continue;
+            const cx = toCanvasX(x);
+            ctx.fillText(x, cx, oy+16);
+            ctx.strokeStyle = '#888'; ctx.lineWidth = 0.8;
+            ctx.beginPath(); ctx.moveTo(cx, oy-4); ctx.lineTo(cx, oy+4); ctx.stroke();
+        }
+        ctx.textAlign = 'right';
+        for (let y = Math.ceil(MATH_Y_MIN); y <= Math.floor(MATH_Y_MAX); y++) {
+            if (y === 0) continue;
+            const cy = toCanvasY(y);
+            ctx.fillText(y, ox-8, cy+4);
+            ctx.strokeStyle = '#888'; ctx.lineWidth = 0.8;
+            ctx.beginPath(); ctx.moveTo(ox-4, cy); ctx.lineTo(ox+4, cy); ctx.stroke();
+        }
+        ctx.fillStyle = '#333'; ctx.textAlign = 'right';
+        ctx.fillText('0', ox-8, oy+16);
+    }
+
+    function drawDirectionField(useHomogeneous = false) {
+        const spacing = Math.max(18, Math.min(32, canvasDisplayWidth / 28));
+        const numX = Math.floor(canvasDisplayWidth / spacing);
+        const numY = Math.floor(canvasDisplayHeight / spacing);
+        const dx = (MATH_X_MAX - MATH_X_MIN) / numX;
+        const dy = (MATH_Y_MAX - MATH_Y_MIN) / numY;
+        const halfLen = Math.min(dx, dy) * 0.38;
+        ctx.lineWidth = 1.0;
+        ctx.lineCap = 'round';
+        if (useHomogeneous) {
+            ctx.strokeStyle = 'rgba(59,109,240,0.3)';
+        } else {
+            ctx.strokeStyle = 'rgba(100,130,180,0.5)';
+        }
+        for (let i = 0; i <= numX; i++) {
+            const mx = MATH_X_MIN + i * dx;
+            for (let j = 0; j <= numY; j++) {
+                const my = MATH_Y_MIN + j * dy;
+                const slope = useHomogeneous ? getHomogeneousSlope(mx, my) : getSlope(mx, my);
+                let dirX, dirY;
+                if (isFinite(slope) && Math.abs(slope) < 1e8) {
+                    const n = Math.sqrt(1 + slope * slope);
+                    dirX = halfLen / n;
+                    dirY = (slope * halfLen) / n;
+                } else if (!isFinite(slope) || slope > 1e8) {
+                    dirX = 0; dirY = halfLen;
+                } else {
+                    dirX = 0; dirY = -halfLen;
+                }
+                const cx = toCanvasX(mx), cy = toCanvasY(my);
+                const x1 = cx - dirX, y1 = cy + dirY;
+                const x2 = cx + dirX, y2 = cy - dirY;
+                ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            }
+        }
+    }
+
+    function drawSolutionCurve(mx0, my0, color, lw = 2.4) {
+        const h = 0.03, maxSteps = 2000;
+        const pointsR = []; let x = mx0, y = my0;
+        pointsR.push({x,y});
+        for (let s=0; s<maxSteps; s++) {
+            if (x >= MATH_X_MAX-0.01 || !isFinite(y) || Math.abs(y)>1e6) break;
+            const k1 = h * getSlope(x,y);
+            const k2 = h * getSlope(x+h/2, y+k1/2);
+            const k3 = h * getSlope(x+h/2, y+k2/2);
+            const k4 = h * getSlope(x+h, y+k3);
+            y += (k1+2*k2+2*k3+k4)/6;
+            x += h;
+            pointsR.push({x,y});
+        }
+        const pointsL = []; x = mx0; y = my0;
+        for (let s=0; s<maxSteps; s++) {
+            if (x <= MATH_X_MIN+0.01 || !isFinite(y) || Math.abs(y)>1e6) break;
+            const k1 = -h * getSlope(x,y);
+            const k2 = -h * getSlope(x-h/2, y+k1/2);
+            const k3 = -h * getSlope(x-h/2, y+k2/2);
+            const k4 = -h * getSlope(x-h, y+k3);
+            y += (k1+2*k2+2*k3+k4)/6;
+            x -= h;
+            pointsL.unshift({x,y});
+        }
+        const all = [...pointsL];
+        if (all.length && Math.abs(all[all.length-1].x-mx0)<0.001 && Math.abs(all[all.length-1].y-my0)<0.001) all.pop();
+        all.push(...pointsR);
+        if (all.length < 2) return;
+        ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        let started = false;
+        for (const p of all) {
+            const cx = toCanvasX(p.x), cy = toCanvasY(p.y);
+            if (cx<-20||cx>canvasDisplayWidth+20||cy<-20||cy>canvasDisplayHeight+20) {
+                if(started){ ctx.stroke(); ctx.beginPath(); started=false; }
+                continue;
+            }
+            if (!started) { ctx.moveTo(cx,cy); started=true; } else ctx.lineTo(cx,cy);
+        }
+        if (started) ctx.stroke();
+        const icx = toCanvasX(mx0), icy = toCanvasY(my0);
+        ctx.fillStyle = color; ctx.beginPath(); ctx.arc(icx, icy, 5.5, 0, 2*Math.PI); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8; ctx.stroke();
+    }
+
+    function drawAll() {
+        ctx.clearRect(0, 0, canvasDisplayWidth, canvasDisplayHeight);
+        ctx.fillStyle = '#fcfdfe'; ctx.fillRect(0, 0, canvasDisplayWidth, canvasDisplayHeight);
+        drawGrid();
+        drawAxes();
+        // 先绘制齐次方向场（如果勾选）
+        if (showHomogeneousDirCheckbox.checked) {
+            drawDirectionField(true);
+        }
+        // 再绘制非齐次方向场
+        drawDirectionField(false);
+        // 解曲线
+        initialConditions.forEach((ic, idx) => {
+            drawSolutionCurve(ic.mathX, ic.mathY, curveColors[idx % curveColors.length]);
+        });
+        // 图例
+        if (initialConditions.length > 0) {
+            ctx.fillStyle = 'rgba(255,255,255,0.9)';
+            ctx.fillRect(8, 8, Math.min(220, canvasDisplayWidth-16), Math.min(24 + initialConditions.length*15, canvasDisplayHeight-16));
+            ctx.fillStyle = '#333'; ctx.font = '600 11px "PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText(`解曲线 (${initialConditions.length}条)`, 14, 23);
+            ctx.font = '9px "SF Mono","Cascadia Code","Consolas",monospace';
+            const maxS = Math.min(initialConditions.length, 8);
+            for (let i=0; i<maxS; i++) {
+                const ic = initialConditions[i];
+                ctx.fillStyle = curveColors[i % curveColors.length];
+                ctx.fillText(`● (${ic.mathX.toFixed(1)}, ${ic.mathY.toFixed(1)})`, 18, 39 + i*14);
+            }
+        }
+    }
+
+    // ──────────────── 交互逻辑 ────────────────
+    function setInitialCondition(mx, my) {
+        initialConditions = [{ mathX: mx, mathY: my }];
+        drawAll();
+    }
+    function addInitialCondition(mx, my) {
+        const tooClose = initialConditions.some(ic => Math.hypot(ic.mathX - mx, ic.mathY - my) < 0.25);
+        if (tooClose) return;
+        if (initialConditions.length >= MAX_CURVES) initialConditions.shift();
+        initialConditions.push({ mathX: mx, mathY: my });
+        drawAll();
+    }
+    function clearAllCurves() { initialConditions = []; drawAll(); }
+    function showHomogeneousFamily() {
+        initialConditions = [];
+        const vals = [];
+        for (let y = -4; y <= 4; y += 0.5) if (Math.abs(y) > 0.01) vals.push(y);
+        vals.push(0.15, -0.15);
+        vals.slice(0, MAX_CURVES).forEach(y => initialConditions.push({ mathX:0, mathY:y }));
+        drawAll();
+    }
+    function resetAll() {
+        currentMode = 'const'; paramA = 0.5; paramB = 1.0;
+        aSlider.value = 0.5; bSlider.value = 1.0;
+        modeSelect.value = 'const';
+        icX0Input.value = 0; icY0Input.value = 1;
+        initialConditions = [{ mathX:0, mathY:1 }];
+        updateAll();
+    }
+
+    function updateAll() {
+        paramA = parseFloat(aSlider.value);
+        paramB = parseFloat(bSlider.value);
+        aValDisplay.textContent = paramA.toFixed(2);
+        bValDisplay.textContent = paramB.toFixed(2);
+        eqDisplay.innerHTML = getEquationDisplay();
+        eqSolutionDisplay.innerHTML = '通解: ' + getGeneralSolution();
+        // 根据模式显示/隐藏 b 滑块
+        if (currentMode === 'const' || currentMode === 'cosine' || currentMode === 'sine' || currentMode === 'exp') {
+            cardB.style.display = '';
+        } else {
+            cardB.style.display = 'none';
+        }
+        if (currentMode === 'linear') {
+            cardA.style.opacity = '0.4'; cardA.style.pointerEvents = 'none';
+        } else {
+            cardA.style.opacity = '1'; cardA.style.pointerEvents = 'auto';
+        }
+        drawAll();
+    }
+
+    // ──────────────── 事件绑定 ────────────────
+    canvas.addEventListener('click', e => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = canvasDisplayWidth / rect.width, sy = canvasDisplayHeight / rect.height;
+        const mx = toMathX((e.clientX - rect.left) * sx);
+        const my = toMathY((e.clientY - rect.top) * sy);
+        if (mx >= MATH_X_MIN && mx <= MATH_X_MAX && my >= MATH_Y_MIN && my <= MATH_Y_MAX) {
+            addInitialCondition(mx, my);
+        }
+    });
+    canvas.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const t = e.touches[0];
+            const sx = canvasDisplayWidth / rect.width, sy = canvasDisplayHeight / rect.height;
+            const mx = toMathX((t.clientX - rect.left) * sx);
+            const my = toMathY((t.clientY - rect.top) * sy);
+            if (mx >= MATH_X_MIN && mx <= MATH_X_MAX && my >= MATH_Y_MIN && my <= MATH_Y_MAX) {
+                addInitialCondition(mx, my);
+            }
+        }
+    }, { passive: false });
+
+    btnAddIc.addEventListener('click', () => {
+        const x0 = parseFloat(icX0Input.value);
+        const y0 = parseFloat(icY0Input.value);
+        if (isNaN(x0) || isNaN(y0)) return;
+        if (x0 < MATH_X_MIN || x0 > MATH_X_MAX || y0 < MATH_Y_MIN || y0 > MATH_Y_MAX) {
+            alert(`初始条件超出范围：x∈[${MATH_X_MIN},${MATH_X_MAX}]，y∈[${MATH_Y_MIN},${MATH_Y_MAX}]`);
+            return;
+        }
+        setInitialCondition(x0, y0);
+    });
+
+    modeSelect.addEventListener('change', () => {
+        currentMode = modeSelect.value;
+        if (currentMode === 'linear') {
+            aSlider.value = -1; bSlider.value = 1;
+        }
+        updateAll();
+    });
+    aSlider.addEventListener('input', updateAll);
+    bSlider.addEventListener('input', updateAll);
+    btnFamily.addEventListener('click', showHomogeneousFamily);
+    btnClear.addEventListener('click', clearAllCurves);
+    btnReset.addEventListener('click', resetAll);
+    showHomogeneousDirCheckbox.addEventListener('change', drawAll);
+
+    document.addEventListener('keydown', e => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'c' || e.key === 'C') clearAllCurves();
+        else if (e.key === 'f' || e.key === 'F') showHomogeneousFamily();
+        else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey) resetAll();
+    });
+
+    window.addEventListener('resize', () => { resizeCanvas(); drawAll(); });
+
+    // 初始化
+    resizeCanvas();
+    currentMode = 'const'; paramA = 0.5; paramB = 1.0;
+    initialConditions = [{ mathX:0, mathY:1 }];
+    updateAll();
+})();
+</script>
+</body>
+</html>
